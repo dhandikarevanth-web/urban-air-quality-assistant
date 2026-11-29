@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-950: #022c22;
+  --color-forest-900: #064e3b;
+  --color-forest-700: #047857;
+  --color-leaf-500: #22c55e;
+  --color-leaf-300: #86efac;
+  --color-leaf-100: #dcfce7;
+  --color-leaf-50: #f0fdf4;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body { @apply bg-leaf-50 text-slate-800 antialiased; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lg; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-forest-900 text-white hover:bg-forest-700; }
+  .btn-light { @apply border border-emerald-200 bg-white text-forest-900 hover:bg-leaf-100; }
+  .input { @apply w-full min-w-0 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-forest-700 focus:ring-2 focus:ring-leaf-300; }
+  .chip { @apply cursor-pointer rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-sm font-medium text-forest-900 transition hover:bg-leaf-100; }
+  .chip-on { @apply border-forest-900 bg-forest-900 text-white hover:bg-forest-700; }
+}
+
+.fade-up { animation: fadeUp .45s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gauge-arc { transition: stroke-dashoffset 1s ease; }
+.aqi-marker { background: transparent; border: 0; }
+
+:focus-visible { outline: 3px solid #22c55e; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
