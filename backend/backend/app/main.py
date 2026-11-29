@@ -305,7 +305,7 @@ async def delete_report(report_id: str, x_admin_token: str = Header("")):
 app.mount("/uploads", StaticFiles(directory=reports.photo_dir()), name="uploads")
 
 # Serve the built frontend (after `npm run build`) for single-server deployment.
-DIST = (BASE.parent / "frontend" / "dist").resolve()
+DIST = (BASE / "frontend" / "dist").resolve()
 if DIST.is_dir():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
