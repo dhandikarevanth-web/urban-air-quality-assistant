@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 
 import httpx
@@ -12,7 +13,8 @@ from .config import settings
 
 log = logging.getLogger("uaqa")
 
-AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+# Set AIR_URL on the host to route requests through a relay without editing code.
+AIR_URL = os.getenv("AIR_URL", "").strip() or "https://air-quality-api.open-meteo.com/v1/air-quality"
 VARIABLES = {"pm2_5": "pm2_5", "pm10": "pm10", "no2": "nitrogen_dioxide",
              "so2": "sulphur_dioxide", "co": "carbon_monoxide", "o3": "ozone"}
 SOURCE = {"name": "CAMS data via Open-Meteo", "type": "modelled",
@@ -23,6 +25,24 @@ SOURCE = {"name": "CAMS data via Open-Meteo", "type": "modelled",
 
 class UpstreamError(Exception):
     pass
+
+
+def describe_failure(exc: Exception):
+    """Return (log text, user message). The log never includes keys or query strings."""
+    message = "An external data service is unavailable. Please try again shortly."
+    response = getattr(exc, "response", None)
+    if response is None:
+        return f"{type(exc).__name__}: {exc}"[:300], message
+    host = response.request.url.host
+    try:
+        reason = str(response.json().get("reason", ""))
+    except (ValueError, AttributeError):
+        reason = response.text
+    if response.status_code == 429:
+        message = f"The data provider ({host}) is limiting requests (error 429). Please try again later."
+    else:
+        message = f"The data provider ({host}) returned error {response.status_code}. Please try again later."
+    return f"{host} returned HTTP {response.status_code}: {reason[:200]}", message
 
 
 _cache: dict = {}
@@ -39,10 +59,11 @@ async def _cached(key, ttl: int, loader, max_stale: int = 0):
     try:
         value = await loader()
     except (httpx.HTTPError, ValueError, KeyError, UpstreamError) as exc:
-        log.warning("Upstream failure: %s", type(exc).__name__)
+        detail, message = describe_failure(exc)
+        log.warning("Upstream failure: %s", detail)
         if hit and now - hit[1] < max_stale:
             return hit[0], hit[1], True
-        raise UpstreamError("An external data service is unavailable. Please try again shortly.") from exc
+        raise UpstreamError(message) from exc
     if len(_cache) >= MAX_CACHE:
         _cache.pop(min(_cache, key=lambda k: _cache[k][1]))
     _cache[key] = (value, now, False)
